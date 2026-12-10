@@ -1,4 +1,5 @@
 @echo off
+rem MT5 gate verification: launcher comment only.
 cd /d "%~dp0"
 chcp 65001 >nul
 where py.exe >nul 2>nul
