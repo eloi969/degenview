@@ -27,3 +27,18 @@ La préparation s’arrête dans la copie de travail de la nouvelle version. Le 
 Fermez DegenView et choisissez **3 — Revenir à la version précédente**. Le raccourci habituel rouvre alors le profil antérieur. Chaque version conserve son propre profil. Les modifications réalisées depuis la bascule restent dans le profil sur lequel vous les avez faites.
 
 Pour revenir ensuite à la version plus récente, fermez DegenView et choisissez **2 — Installer**. L’outil propose de rouvrir le profil déjà migré. À partir de la rc.49 actuelle, vous pouvez également utiliser le raccourci **DegenView MT5 - Retour rc.48** déjà présent dans le dossier.
+
+## Tests Windows avant de fusionner une PR
+
+Pour toute PR vers `main`, le workflow **MT5 updater (Windows)** examine les fichiers modifiés.
+
+- Si la PR touche `tools/mt5-update/` (guide compris) ou `.github/workflows/mt5-update-windows.yml`, la tâche **Run MT5 updater tests on Windows** vérifie le lanceur, la sauvegarde et le retour arrière avec des données fictives.
+- Si la PR touche seulement des fichiers hors de ce périmètre, la tâche Windows est **ignorée**. Le contrôle **MT5 updater gate** doit quand même réussir après la vérification des fichiers.
+
+Les tests Windows se lancent aussi après un push qui touche ces chemins et lors d’un lancement manuel depuis l’onglet **Actions**.
+
+### Vérifier le contrôle requis
+
+1. Sur la PR, ouvrez l’onglet **Checks** et sélectionnez l’exécution **MT5 updater (Windows)** correspondant au dernier commit de la PR.
+2. Repérez **MT5 updater gate**. Pour une PR qui touche l’outil, attendez que la tâche Windows réussisse, puis vérifiez que le contrôle requis passe au vert. Pour une PR hors périmètre, la tâche Windows peut être indiquée comme **Skipped** et le contrôle requis doit quand même être vert.
+3. Avant de fusionner, confirmez que **MT5 updater gate** est marqué **Successful**. S’il est en attente, attendez la fin de l’exécution. S’il a échoué, ouvrez les journaux de la tâche en échec, corrigez le problème et vérifiez la nouvelle exécution.
