@@ -1,5 +1,7 @@
 # Mettre DegenView MT5 à jour
 
+[![Statut des tests Windows sur main](https://github.com/eloi969/degenview/actions/workflows/mt5-update-windows.yml/badge.svg?branch=main&event=push)](https://github.com/eloi969/degenview/actions/workflows/mt5-update-windows.yml?query=branch%3Amain)
+
 Placez les trois fichiers de ce dossier à côté de votre lanceur `Lancer-DegenView-MT5.ps1`. L’outil suppose une installation locale DegenView MT5 avec un dépôt source, un binaire et un profil par version. Double-cliquez ensuite sur **Mettre-a-jour-DegenView-MT5.cmd**.
 
 1. Choisissez **1 — Préparer la dernière version officielle**. Vous pouvez continuer à utiliser DegenView pendant cette étape. L’outil fusionne le code officiel avec votre version MT5 dans un nouveau dossier, compile le résultat et lance les tests. Il vérifie également le COT sur ZW=F et NAS100, dont le contrat NQ (209742) en mode Auto.
