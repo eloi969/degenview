@@ -2,9 +2,7 @@ name: MT5 updater (Windows)
 
 on:
   pull_request:
-    paths:
-      - "tools/mt5-update/**"
-      - ".github/workflows/mt5-update-windows.yml"
+    branches: [main]
   push:
     paths:
       - "tools/mt5-update/**"
@@ -15,7 +13,45 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect MT5 updater changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      windows: ${{ steps.diff.outputs.windows }}
+    steps:
+      - name: Check affected paths
+        id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPOSITORY: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT" != pull_request ]]; then
+            echo 'windows=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          files=$(gh api --paginate --slurp "repos/$REPOSITORY/pulls/$PR/files?per_page=100")
+          # GitHub caps this endpoint at 3,000 files. Test if the result may be incomplete.
+          windows=$(jq -er '
+            (add // []) | length >= 3000 or any(.[]; [.filename, (.previous_filename // "")] | any(
+              . == ".github/workflows/mt5-update-windows.yml" or startswith("tools/mt5-update/")
+            ))
+            | tostring
+          ' <<< "$files")
+          echo "windows=$windows" >> "$GITHUB_OUTPUT"
+
   updater:
+    name: Run MT5 updater tests on Windows
+    needs: changes
+    if: needs.changes.outputs.windows == 'true'
     runs-on: windows-latest
     timeout-minutes: 10
     env:
@@ -34,3 +70,30 @@ jobs:
         run: cmd.exe /d /c ".\Mettre-a-jour-DegenView-MT5.cmd --help"
       - name: Test backup, install and rollback
         run: python -B -m unittest discover -v -p "test_*.py"
+
+  gate:
+    name: MT5 updater gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [changes, updater]
+    if: always()
+    steps:
+      - name: Enforce Windows result when the updater changed
+        env:
+          DETECTION: ${{ needs.changes.result }}
+          WINDOWS_NEEDED: ${{ needs.changes.outputs.windows }}
+          WINDOWS_RESULT: ${{ needs.updater.result }}
+        shell: bash
+        run: |
+          if [[ "$DETECTION" != success ]]; then
+            echo "::error::Could not determine whether the updater changed."
+            exit 1
+          fi
+          if [[ "$WINDOWS_NEEDED" == true && "$WINDOWS_RESULT" == success ]]; then
+            echo "Windows tests passed."
+          elif [[ "$WINDOWS_NEEDED" == false && "$WINDOWS_RESULT" == skipped ]]; then
+            echo "This change leaves the MT5 updater untouched."
+          else
+            echo "::error::The required Windows tests did not pass."
+            exit 1
+          fi
